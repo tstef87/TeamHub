@@ -205,10 +205,24 @@ export async function addRosterMember(teamId, input) {
   // Unlinked members receive an automatically generated ID.
   const ref = await addDoc(rosterRef(teamId), data);
 
+<<<<<<< Updated upstream
   return ref.id;
 }
 
 // Update an existing roster entry.
+=======
+  await addToMembers(teamId, uid);
+
+  if (uid && member.role === "coach") {
+    await updateDoc(teamRef(teamId), {
+      coaches: arrayUnion(uid),
+    });
+  }
+
+  return ref.id;
+}
+
+>>>>>>> Stashed changes
 export async function updateRosterMember(teamId, memberId, input) {
   requireUser();
 
@@ -222,6 +236,7 @@ export async function updateRosterMember(teamId, memberId, input) {
         }
       : {};
 
+<<<<<<< Updated upstream
   await assertNotOnRoster(
     teamId,
     {
@@ -230,12 +245,23 @@ export async function updateRosterMember(teamId, memberId, input) {
     },
     memberId
   );
+=======
+  await assertNotOnRoster(teamId, { ...link, email: member.email }, memberId);
+
+  const oldSnapshot = await getDoc(memberRef(teamId, memberId));
+  if (!oldSnapshot.exists()) throw new Error("Roster entry not found.");
+
+  const oldMember = oldSnapshot.data();
+  const oldUid = oldMember.uid ?? null;
+  const newUid = link.uid !== undefined ? link.uid : oldUid;
+>>>>>>> Stashed changes
 
   await updateDoc(memberRef(teamId, memberId), {
     ...member,
     ...link,
     editedAt: serverTimestamp(),
   });
+<<<<<<< Updated upstream
 }
 
 // Remove a member from the roster.
@@ -244,3 +270,46 @@ export async function removeRosterMember(teamId, memberId) {
 
   await deleteDoc(memberRef(teamId, memberId));
 }
+=======
+
+  if (newUid !== oldUid) {
+    await removeFromMembers(teamId, oldUid);
+    await addToMembers(teamId, newUid);
+  }
+
+  const oldWasCoach = oldMember.role === "coach" && oldUid;
+  const newIsCoach = member.role === "coach" && newUid;
+
+  if (oldWasCoach && (!newIsCoach || oldUid !== newUid)) {
+    await updateDoc(teamRef(teamId), {
+      coaches: arrayRemove(oldUid),
+    });
+  }
+
+  if (newIsCoach && (!oldWasCoach || oldUid !== newUid)) {
+    await updateDoc(teamRef(teamId), {
+      coaches: arrayUnion(newUid),
+    });
+  }
+}
+
+
+export async function removeRosterMember(teamId, memberId) {
+  requireUser();
+
+  const snapshot = await getDoc(memberRef(teamId, memberId));
+  if (!snapshot.exists()) throw new Error("Roster entry not found.");
+
+  const member = snapshot.data();
+  const uid = member.uid ?? null;
+
+  await deleteDoc(memberRef(teamId, memberId));
+  await removeFromMembers(teamId, uid);
+
+  if (uid && member.role === "coach") {
+    await updateDoc(teamRef(teamId), {
+      coaches: arrayRemove(uid),
+    });
+  }
+}
+>>>>>>> Stashed changes

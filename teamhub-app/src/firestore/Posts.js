@@ -42,11 +42,10 @@ function requireUser() {
   return user;
 }
 
-// Determine the current user's permissions within a team.
 async function getTeamPermissions(teamId, uid) {
-  const [teamSnap, rosterSnap] = await Promise.all([
+  const [teamSnap, siteAdminSnap] = await Promise.all([
     getDoc(teamRef(teamId)),
-    getDocs(collection(db, "teams", teamId, "roster")),
+    getDoc(doc(db, "siteAdmins", uid)),
   ]);
 
   if (!teamSnap.exists()) {
@@ -55,14 +54,21 @@ async function getTeamPermissions(teamId, uid) {
 
   const team = teamSnap.data();
 
-  const rosterEntry = rosterSnap.docs
-    .map((entry) => entry.data())
-    .find((entry) => entry.uid === uid);
-
+  const isSiteAdmin = ["admin", "moderator"].includes(
+    siteAdminSnap.data()?.role,
+  );
   const isAdmin = (team.admins ?? []).includes(uid);
+<<<<<<< Updated upstream
   const isCoach = rosterEntry?.role === "coach";
+=======
+  const isCoach = (team.coaches ?? []).includes(uid);
+  const isPoster = (team.posters ?? []).includes(uid);
+>>>>>>> Stashed changes
+
+  const canManageAll = isSiteAdmin || isAdmin || isCoach;
 
   return {
+<<<<<<< Updated upstream
     canPost:
       isAdmin ||
       isCoach ||
@@ -72,6 +78,10 @@ async function getTeamPermissions(teamId, uid) {
       ),
 
     canManageAll: isAdmin || isCoach,
+=======
+    canPost: canManageAll || isPoster,
+    canManageAll,
+>>>>>>> Stashed changes
   };
 }
 

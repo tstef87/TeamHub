@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -10,6 +11,12 @@ import {
   TextAreaField,
   TextField,
 } from "../../../../components/ui/Field";
+=======
+import { useCallback, useEffect, useState, useRef } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import markWhite from "../../../../assets/brand/sju-mark-white.png";
+import { FormAlert, TextAreaField, TextField } from "../../../../components/ui/Field";
+>>>>>>> Stashed changes
 import Icon from "../../../../components/ui/Icon";
 import { Avatar, EmptyState } from "../../../../components/ui/misc";
 <<<<<<< Updated upstream
@@ -20,6 +27,7 @@ import { getTeam } from "../../../../firestore/Teams";
 import Schedule from "../../../../components/team/Events";
 import { useAuth } from "../../../../context/AuthContext";
 import {
+<<<<<<< Updated upstream
   getAnnouncements,
   postAnnouncement,
   setAnnouncementPinned,
@@ -72,6 +80,18 @@ import { cx, fullName } from "../../../../lib/format";
 import { getTeam } from "../../../../firestore/Teams";
 import { directConversationId } from "../../../../firestore/Messages";
 
+=======
+  canPostOnTeam,
+  getFollowedTeamIds,
+  getTeam,
+  isApproved,
+  setTeamFollowing,
+  deleteTeam,
+  editTeam,
+} from "../../../../firestore/Teams";
+import { syncTeamChat } from "../../../../firestore/Messages";
+import { getRoster } from "../../../../firestore/Roster";
+>>>>>>> Stashed changes
 import {
   getRoster,
   addRosterMember,
@@ -90,6 +110,7 @@ import {
   togglePostLike,
   setPostPinned,
 } from "../../../../firestore/Posts";
+<<<<<<< Updated upstream
 >>>>>>> Stashed changes
 
 const SAMPLE_ROSTER = [
@@ -98,6 +119,11 @@ const SAMPLE_ROSTER = [
   { id: "r3", uid: "u2", name: "Jamie Lee", role: "player", number: 4, position: "Defense" },
   { id: "r4", uid: null, name: "sam@sju.edu", role: "player" },
 ];
+=======
+import NotFound from "../../../not_found";
+import Button from "../../../../components/ui/Button";
+import { SCHOOL_CLUBS, SPORTS_TEAMS } from "../../../../lib/activities";
+>>>>>>> Stashed changes
 
 const TABS = [
   { id: "updates", label: "Updates" },
@@ -109,7 +135,12 @@ const TABS = [
 export default function TeamPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
+<<<<<<< Updated upstream
   const { user, loading: authLoading } = useAuth();
+=======
+  const { user, isSiteAdmin, displayName, loading: authLoading } = useAuth();
+  const location = useLocation();
+>>>>>>> Stashed changes
 
   const [team, setTeam] = useState(null);
   const [tab, setTab] = useState("updates");
@@ -136,7 +167,79 @@ export default function TeamPage() {
   const [likeUpdatingId, setLikeUpdatingId] = useState(null);
   const [postActionId, setPostActionId] = useState(null);
 
+<<<<<<< Updated upstream
   const rosterRequestRef = useRef(0);
+=======
+  const [teamEditOpen, setTeamEditOpen] = useState(false);
+  const [teamEditBusy, setTeamEditBusy] = useState(false);
+  const [teamEditError, setTeamEditError] = useState("");
+  const [teamEditFields, setTeamEditFields] = useState({
+    name: "",
+    description: "",
+    org_cat: "",
+    org: "",
+    admins: [],
+  });
+
+  const team = teamResult.teamId === teamId ? teamResult.team : null;
+  const loading = authLoading || teamResult.teamId !== teamId;
+  const error = teamResult.teamId === teamId ? teamResult.error : "";
+  const followLoading = followResult.teamId !== teamId;
+  const isFollowing = followResult.teamId === teamId && followResult.isFollowing;
+  const followers = followResult.teamId === teamId ? followResult.followers : team?.followers ?? 0;
+  const followError = followResult.teamId === teamId ? followResult.error : "";
+  const rosterLoading = rosterResult.teamId !== teamId;
+  const roster = rosterResult.teamId === teamId ? rosterResult.roster : EMPTY_ROSTER;
+  const rosterError = rosterResult.teamId === teamId ? rosterResult.error : "";
+  const postsLoading = postResult.teamId !== teamId;
+  const posts = postResult.teamId === teamId ? postResult.posts : [];
+  const postsError = postResult.teamId === teamId ? postResult.error : "";
+  const justSubmitted = Boolean(location.state?.justSubmitted);
+
+  const [teamDeleteBusy, setTeamDeleteBusy] = useState(false);
+  const [teamActionError, setTeamActionError] = useState("");
+  const [confirmingTeamDelete, setConfirmingTeamDelete] = useState(false);
+  const teamDeleteTimeout = useRef(null);
+
+  const cancelTeamDelete = () => {
+    setConfirmingTeamDelete(false);
+
+    if (teamDeleteTimeout.current) {
+      clearTimeout(teamDeleteTimeout.current);
+      teamDeleteTimeout.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!confirmingTeamDelete) return;
+
+    const handleOutsideClick = () => cancelTeamDelete();
+
+    document.addEventListener("click", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("click", handleOutsideClick);
+    };
+  }, [confirmingTeamDelete]);
+
+  useEffect(() => {
+    return () => {
+      if (teamDeleteTimeout.current) {
+        clearTimeout(teamDeleteTimeout.current);
+      }
+    };
+  }, []);
+
+  const loadRoster = useCallback(async () => {
+    try {
+      const loadedRoster = await getRoster(teamId);
+      setRosterResult({ teamId, roster: loadedRoster, error: "" });
+    } catch (err) {
+      console.error("Couldn't load team roster:", err);
+      setRosterResult({ teamId, roster: [], error: "Couldn't load the roster." });
+    }
+  }, [teamId]);
+>>>>>>> Stashed changes
 
   // Load team information.
   useEffect(() => {
@@ -369,6 +472,7 @@ export default function TeamPage() {
     }
   };
 
+<<<<<<< Updated upstream
   // Local follow toggle.
   const toggleFollow = () => {
     setIsFollowing((current) => !current);
@@ -394,6 +498,175 @@ export default function TeamPage() {
   const myRosterEntry = roster.find(
     (member) => member.uid === user?.uid
   );
+=======
+    // Determine the current user's permissions for this team.
+    const myUid = user?.uid;
+
+    const isTeamAdmin = Boolean(
+      myUid && team?.admins?.includes(myUid)
+    );
+
+    const isCoach = Boolean(
+      myUid &&
+      roster.some(
+        (member) => member.uid === myUid && member.role === "coach"
+      )
+    );
+
+    // Team admins, coaches, and sitewide admins/moderators can manage the team.
+    const canManageTeam = Boolean(
+      isSiteAdmin || isTeamAdmin || isCoach
+    );
+
+    // Only actual team admins synchronize the team chat.
+      useEffect(() => {
+        if (
+          !team ||
+          !isApproved(team) ||
+          rosterLoading ||
+          rosterError ||
+          !isTeamAdmin
+        ) {
+          return;
+        }
+
+        syncTeamChat(team, roster, { [myUid]: displayName }).catch((err) =>
+          console.error("Couldn't sync team chat:", err),
+        );
+      }, [ team, roster, rosterLoading, rosterError, isTeamAdmin, myUid, displayName ]);
+
+  const handleRosterChange = async () => {
+    await loadRoster();
+    const updatedTeam = await getTeam(teamId);
+    if (updatedTeam) setTeamResult({ teamId, team: updatedTeam, error: "" });
+  };
+
+      const openTeamEdit = () => {
+        setTeamEditFields({
+          name: team.name ?? "",
+          description: team.description ?? "",
+          org_cat: team.org_cat ?? "sport",
+          org: team.org ?? "",
+          admins: team.admins ?? [],
+        });
+
+        setTeamEditError("");
+        setTeamEditOpen(true);
+      };
+
+      const handleTeamEdit = async (event) => {
+        event.preventDefault();
+        if (teamEditBusy) return;
+
+        const name = teamEditFields.name.trim();
+        const description = teamEditFields.description.trim();
+        const admins = teamEditFields.admins;
+
+        if (name.length < 3 || name.length > 32) {
+          setTeamEditError("Team name must be between 3 and 32 characters.");
+          return;
+        }
+
+        if (!description) {
+          setTeamEditError("A team description is required.");
+          return;
+        }
+
+        if (!teamEditFields.org) {
+          setTeamEditError("Please select a sport or club.");
+          return;
+        }
+
+        if (!admins.length) {
+          setTeamEditError("A team must have at least one admin.");
+          return;
+        }
+
+        setTeamEditBusy(true);
+        setTeamEditError("");
+        setTeamActionError("");
+
+        try {
+          await editTeam(teamId, {
+            ...teamEditFields,
+            name,
+            description,
+            admins,
+          });
+
+          const updatedTeam = await getTeam(teamId);
+
+          if (updatedTeam) {
+            setTeamResult({ teamId, team: updatedTeam, error: "" });
+          }
+
+          setTeamEditOpen(false);
+        } catch (err) {
+          console.error("Couldn't update team:", err);
+          setTeamEditError(err.message || "Couldn't update this team.");
+        } finally {
+          setTeamEditBusy(false);
+        }
+      };
+
+      const handleTeamDelete = async () => {
+        if (teamDeleteBusy) return;
+
+        if (!confirmingTeamDelete) {
+          setConfirmingTeamDelete(true);
+
+          teamDeleteTimeout.current = setTimeout(() => {
+            setConfirmingTeamDelete(false);
+            teamDeleteTimeout.current = null;
+          }, 3000);
+
+          return;
+        }
+
+        cancelTeamDelete();
+        setTeamDeleteBusy(true);
+        setTeamActionError("");
+
+        try {
+          await deleteTeam(teamId);
+          navigate("/Teams", { replace: true });
+        } catch (err) {
+          console.error("Couldn't completely delete team:", err);
+          setTeamActionError(
+            err.message ||
+              "The team could not be completely deleted. Some data may already have been removed. You can retry the deletion.",
+          );
+        } finally {
+          setTeamDeleteBusy(false);
+        }
+      };
+
+    if (loading) return <p className="p-6 text-muted">Loading…</p>;
+    if (error) return <FormAlert>{error}</FormAlert>;
+    if (!team) return null;
+
+    const isAdmin = Boolean(user && team.admins?.includes(user.uid));
+
+    if (!isApproved(team) && !isAdmin && !isSiteAdmin) {
+      return <NotFound />;
+    }
+
+    const canPublish =
+      canManageTeam || canPostOnTeam(team, user?.uid);
+
+    const canManageAllPosts = canManageTeam;
+
+    const isMember =
+      isAdmin ||
+      isCoach ||
+      roster.some(
+        (member) => member.uid && member.uid === user?.uid
+      );
+
+    const visibleTabs = TABS.filter(
+      (item) => item.id !== "chat" || (isMember && isApproved(team))
+    );
+>>>>>>> Stashed changes
 
   const isCoach = myRosterEntry?.role === "coach";
 
@@ -434,11 +707,52 @@ export default function TeamPage() {
           {activityName(team.org_cat, team.org)}
           {team.org_cat === "club" ? " club" : ""}, Saint Joseph's University
         </p>
+<<<<<<< Updated upstream
 
         <h1 className="relative mt-1 max-w-3xl font-serif text-[36px] leading-[1.1] font-semibold text-white sm:text-[52px]">
           {team.name}
         </h1>
 
+=======
+                <h1 className="relative mt-1 max-w-3xl font-serif text-[36px] leading-[1.1] font-semibold text-white sm:text-[52px]">
+          {team.name}
+        </h1>
+        {canManageTeam && (
+          <div className="relative mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openTeamEdit}
+              disabled={teamDeleteBusy}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/40 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
+            >
+              <Icon name="pencil" size={15} />
+              Edit team
+            </button>
+
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleTeamDelete();
+              }}
+              disabled={teamDeleteBusy}
+              className={cx(
+                "inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors disabled:opacity-60",
+                confirmingTeamDelete
+                  ? "border-red-200 bg-red-500/20 text-white hover:bg-red-500/30"
+                  : "border-red-200/50 text-red-100 hover:bg-red-500/20",
+              )}
+            >
+              <Icon name="trash" size={15} />
+              {teamDeleteBusy
+                ? "Deleting..."
+                : confirmingTeamDelete
+                  ? "Are you sure?"
+                  : "Delete team"}
+            </button>
+          </div>
+        )}
+>>>>>>> Stashed changes
         <div className="relative mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <p className="text-sm text-white/80">
             <span className="font-semibold tabular-nums text-white">
@@ -466,8 +780,237 @@ export default function TeamPage() {
           </button>
         </div>
       </section>
+            {teamActionError && (
+        <div className="mt-4">
+          <FormAlert>{teamActionError}</FormAlert>
+        </div>
+      )}
 
+<<<<<<< Updated upstream
       {/* Tabs */}
+=======
+      {teamEditOpen && (
+        <section className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-xl font-semibold text-ink">Edit team</h2>
+          <p className="mt-1 text-sm text-muted">
+            Update your team's information and administration.
+            The team's existing link will remain unchanged.
+          </p>
+
+          <form onSubmit={handleTeamEdit} className="mt-5 space-y-5">
+            {/* Team name */}
+            <TextField
+              label="Team name"
+              value={teamEditFields.name}
+              onChange={(event) =>
+                setTeamEditFields((current) => ({
+                  ...current,
+                  name: event.target.value,
+                }))
+              }
+              maxLength={32}
+              required
+            />
+
+            {/* Description */}
+            <div>
+              <TextAreaField
+                label="Description"
+                value={teamEditFields.description}
+                onChange={(event) =>
+                  setTeamEditFields((current) => ({
+                    ...current,
+                    description: event.target.value,
+                  }))
+                }
+                maxLength={250}
+                rows={4}
+                required
+              />
+              <p className="mt-1 text-right text-xs text-muted">
+                {teamEditFields.description.length}/250
+              </p>
+            </div>
+
+            {/* Organization type */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-ink">
+                Organization type
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { value: "sport", label: "Sport" },
+                  { value: "club", label: "Club" },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() =>
+                      setTeamEditFields((current) => ({
+                        ...current,
+                        org_cat: option.value,
+                        org: "",
+                      }))
+                    }
+                    className={cx(
+                      "rounded-lg border px-4 py-3 text-sm font-semibold transition-colors",
+                      teamEditFields.org_cat === option.value
+                        ? "border-crimson bg-crimson-soft text-crimson-ink"
+                        : "border-line text-muted hover:bg-page hover:text-ink",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sport or club */}
+            <div>
+              <label
+                htmlFor="team-edit-activity"
+                className="mb-1.5 block text-sm font-medium text-ink"
+              >
+                {teamEditFields.org_cat === "sport" ? "Sport" : "Club"}
+              </label>
+
+              <select
+                id="team-edit-activity"
+                required
+                value={teamEditFields.org}
+                onChange={(event) =>
+                  setTeamEditFields((current) => ({
+                    ...current,
+                    org: event.target.value,
+                  }))
+                }
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-ink"
+              >
+                <option value="">Select an option</option>
+
+                {(teamEditFields.org_cat === "sport"
+                  ? SPORTS_TEAMS
+                  : SCHOOL_CLUBS
+                ).map((option) => {
+                  const value =
+                    typeof option === "string"
+                      ? option
+                      : option.value ?? option.name;
+
+                  const label =
+                    typeof option === "string"
+                      ? option
+                      : option.label ?? option.name ?? option.value;
+
+                  return (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Admins */}
+            <div className="border-t border-line pt-5">
+              <h3 className="font-semibold text-ink">Team admins</h3>
+
+              <p className="mt-1 text-sm text-muted">
+                Admins can manage the team's information, roster, and posts.
+              </p>
+
+              {teamEditFields.admins.length <= 1 ? (
+                <div className="mt-3 rounded-lg bg-page p-3 text-sm text-muted">
+                  This team currently has one admin. Add another admin before
+                  changing the admin list.
+                </div>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {roster
+                    .filter((member) => member.uid)
+                    .map((member) => {
+                      const checked = teamEditFields.admins.includes(member.uid);
+
+                      const memberName =
+                        member.name ||
+                        [member.firstName, member.lastName]
+                          .filter(Boolean)
+                          .join(" ") ||
+                        member.email ||
+                        "Team member";
+
+                      return (
+                        <label
+                          key={member.uid}
+                          className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 transition-colors hover:bg-page"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={
+                              teamEditBusy ||
+                              (checked && teamEditFields.admins.length === 1)
+                            }
+                            onChange={(event) => {
+                              setTeamEditFields((current) => {
+                                const nextAdmins = event.target.checked
+                                  ? [...current.admins, member.uid]
+                                  : current.admins.filter(
+                                      (uid) => uid !== member.uid,
+                                    );
+
+                                if (!nextAdmins.length) return current;
+
+                                return {
+                                  ...current,
+                                  admins: nextAdmins,
+                                };
+                              });
+                            }}
+                            className="h-4 w-4 accent-crimson"
+                          />
+
+                          <span className="text-sm font-medium text-ink">
+                            {memberName}
+                          </span>
+
+                          {checked && (
+                            <span className="ml-auto text-xs font-semibold text-crimson-ink">
+                              Admin
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                </div>
+              )}
+
+              <p className="mt-2 text-xs text-muted">
+                A team must always have at least one admin.
+              </p>
+            </div>
+
+            {teamEditError && <FormAlert>{teamEditError}</FormAlert>}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setTeamEditOpen(false)}
+                disabled={teamEditBusy}
+              >
+                Cancel
+              </Button>
+
+              <Button type="submit" loading={teamEditBusy}>
+                Save changes
+              </Button>
+            </div>
+          </form>
+        </section>
+      )}
+>>>>>>> Stashed changes
       <div
         role="tablist"
         aria-label="Team sections"
@@ -519,6 +1062,7 @@ export default function TeamPage() {
             onTogglePin={handleTogglePin}
           />
         )}
+<<<<<<< Updated upstream
 
         {tab === "schedule" && (
           <Schedule
@@ -527,6 +1071,10 @@ export default function TeamPage() {
             teamId={teamId}
             canManage={isAdmin}
           />
+=======
+        {tab === "schedule" && (
+          <Schedule teamId={teamId} canManage={canManageTeam} />
+>>>>>>> Stashed changes
         )}
 
         {tab === "roster" && (
@@ -538,7 +1086,12 @@ export default function TeamPage() {
             admins={team.admins ?? []}
 >>>>>>> Stashed changes
             teamId={teamId}
+<<<<<<< Updated upstream
             canManage={Boolean(team.admins?.includes(user?.uid))}
+=======
+            canManage={canManageTeam}
+            onChange={handleRosterChange}
+>>>>>>> Stashed changes
           />
         )}
 
