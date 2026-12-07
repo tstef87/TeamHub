@@ -350,7 +350,7 @@ export default function Schedule({ teamId, canManage = false, isMember = false }
       {visibleEvents.length === 0 ? (
         <p className="text-muted">No Planned Events</p>
       ) : view === "calendar" ? (
-        <CalendarView visibleEvents={visibleEvents} onEdit={onEdit} onRemove={onRemove} renderEdit={renderEdit} />
+        <CalendarView events={visibleEvents} onEdit={onEdit} onRemove={onRemove} renderEdit={renderEdit} />
       ) : (
         <>
           {upcoming.length ? (
